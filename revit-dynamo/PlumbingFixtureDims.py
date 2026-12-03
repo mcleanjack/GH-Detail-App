@@ -8,11 +8,11 @@ Workflow when run (best from Dynamo Player):
   1. Pick a SLAB EDGE in the active plan view.
   2. For each fixture: hover it, press TAB until the reference plane you
      want is highlighted, then click. Click Finish (green tick) when done.
-  3. One dimension is drawn from the slab edge to that reference plane,
-     through the point you clicked. If Revit only returns the fixture,
-     the family reference plane parallel to the edge that is nearest
-     your click is used.
-  4. Each fixture's Keynote is written to the dimension's "Below" text.
+  3. ONE baseline dimension is drawn from the slab edge to all the picked
+     reference planes (strings stacked by the Baseline Offset), placed at
+     your first click. If Revit only returns the fixture, the family
+     reference plane parallel to the edge nearest your click is used.
+  4. Each fixture's Keynote is written to its string's "Below" text.
 
 Inputs:
   IN[0]  Run                (bool)   toggle to force a re-run in Dynamo
@@ -120,6 +120,13 @@ def find_tick(name_parts):
 
 
 # ---------------------------------------------------- dimension style
+def make_baseline(dim_type):
+    """Set 'Dimension String Type' = Baseline (Continuous 0, Baseline 1, Ordinate 2)."""
+    if not set_param(dim_type, "LINEAR_DIM_TYPE", "Dimension String Type", 1):
+        log.append("Warning: could not set the style to Baseline (needs Revit "
+                   "2021+). Set 'Dimension String Type' = Baseline in Edit Type.")
+
+
 def get_or_create_dim_type():
     linear = [d for d in FilteredElementCollector(doc).OfClass(DimensionType)
               if d.StyleType == DimensionStyleType.Linear]
@@ -127,6 +134,7 @@ def get_or_create_dim_type():
         nm = d.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()
         if nm == STYLE_NAME:
             log.append("Using existing dimension style '%s'" % STYLE_NAME)
+            make_baseline(d)
             return d
     if not linear:
         raise Exception("No linear dimension type in project to duplicate.")
@@ -157,6 +165,7 @@ def get_or_create_dim_type():
     log.append("Created dimension style '%s' from '%s'"
                % (STYLE_NAME,
                   base.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()))
+    make_baseline(new_t)
     return new_t
 
 
@@ -332,7 +341,8 @@ else:
 
         TransactionManager.Instance.EnsureInTransaction(doc)
         dim_type = get_or_create_dim_type()
-        created, done = [], set()
+        items = []   # (signed distance, reference, keynote, label)
+        first_foot = None
 
         for pick in picks:
             fi = doc.GetElement(pick)
@@ -346,31 +356,33 @@ else:
             except Exception:
                 C = fixture_point(fi)
             Q = p0.Add(d.Multiply(C.Subtract(p0).DotProduct(d)))  # foot on edge
-            click_dist = C.DistanceTo(Q)
-            if click_dist < 1e-4:
+            signed = C.Subtract(p0).DotProduct(n)
+            if abs(signed) < 1e-4:
                 log.append("Skipped %s: picked point is on the slab edge" % name)
                 continue
-            dim_line = Line.CreateBound(flat(Q, z), flat(C, z))
+            if first_foot is None:
+                first_foot = Q
+            test_line = Line.CreateBound(flat(Q, z), flat(C, z))
 
             # 1. The reference plane highlighted with TAB, if Revit gave us one
-            chosen = None
+            chosen, val = None, None
             if is_family_ref_plane(fi, pick):
-                _, v = try_dim(edge_ref, pick, dim_line, dim_type, False)
+                _, v = try_dim(edge_ref, pick, test_line, dim_type, False)
                 if v is not None:
-                    chosen = pick
+                    chosen, val = pick, v
             # 2. Otherwise the family reference plane parallel to the slab
             #    edge that is closest to where you clicked
             if chosen is None:
                 best = None
                 for r in candidate_refs(fi, n):
-                    _, v = try_dim(edge_ref, r, dim_line, dim_type, False)
+                    _, v = try_dim(edge_ref, r, test_line, dim_type, False)
                     if v is None:
                         continue
-                    diff = abs(v - click_dist)
+                    diff = abs(v - abs(signed))
                     if best is None or diff < best[0]:
-                        best = (diff, r)
+                        best = (diff, r, v)
                 if best is not None:
-                    chosen = best[1]
+                    chosen, val = best[1], best[2]
 
             if chosen is None:
                 log.append("FAILED %s: no reference plane parallel to the "
@@ -378,37 +390,75 @@ else:
                            "Center (Front/Back) / Center (Left/Right))" % name)
                 continue
 
-            key = fi.Id.ToString() + "|" + ref_key(chosen)
-            if key in done:
-                log.append("Skipped %s: that reference plane is already "
-                           "dimensioned" % name)
-                continue
-
-            dim, _ = try_dim(edge_ref, chosen, dim_line, dim_type, True)
-            if dim is None:
-                log.append("FAILED %s: Revit refused the dimension" % name)
-                continue
-            done.add(key)
-
+            sd = val if signed > 0 else -val
             kn = keynote_of(fi)
-            if kn:
-                try:
-                    dim.Below = kn
-                except Exception:
-                    set_param(dim, None, "Below", kn)
-            else:
+            if not kn:
                 log.append("Note: %s has no keynote" % name)
+
+            # Same distance as an earlier pick -> share that string
+            dup = None
+            for it in items:
+                if abs(it[0] - sd) < 0.5 * MM:
+                    dup = it
+                    break
+            if dup is not None:
+                if kn and kn not in dup[2].split(" / "):
+                    dup[2] = (dup[2] + " / " + kn) if dup[2] else kn
+                log.append("Note: %s is at the same distance as %s - keynotes "
+                           "combined" % (name, dup[3]))
+                continue
+            items.append([sd, chosen, kn, name])
+
+        if not items:
+            TransactionManager.Instance.TransactionTaskDone()
+            OUT = log + ["Nothing to dimension."]
+        else:
+            # One dimension, references ordered outward from the slab edge
+            items.sort(key=lambda it: abs(it[0]))
+            lo = min([0.0] + [it[0] for it in items])
+            hi = max([0.0] + [it[0] for it in items])
+            a = first_foot.Add(n.Multiply(lo))
+            b = first_foot.Add(n.Multiply(hi))
+            dim_line = Line.CreateBound(flat(a, z), flat(b, z))
+
+            ra = ReferenceArray()
+            ra.Append(edge_ref)
+            for it in items:
+                ra.Append(it[1])
+            dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)
+            doc.Regenerate()
+
+            # Keynote under each string
+            if dim.NumberOfSegments == 0:
+                if items[0][2]:
+                    dim.Below = items[0][2]
+            else:
+                segs = sorted(list(dim.Segments),
+                              key=lambda sg: sg.Value if sg.Value else 0.0)
+                rest = list(items)
+                for sg in segs:
+                    # baseline: segment value = distance from slab edge
+                    if not rest:
+                        break
+                    match = min(rest, key=lambda it: abs(abs(it[0]) - (sg.Value or 0)))
+                    if abs(abs(match[0]) - (sg.Value or 0)) > 1 * MM:
+                        match = rest[0]  # continuous style: fall back to order
+                    rest.remove(match)
+                    if match[2]:
+                        try:
+                            sg.Below = match[2]
+                        except Exception:
+                            pass
 
             set_param(dim, "DIM_LEADER", "Leader", 1)
             set_param(dim, None, "Baseline Offset", BASELINE_OFFSET_MM * MM)
 
-            created.append(dim)
-            log.append("Dimensioned %s = %.0f mm  keynote '%s'"
-                       % (name, dim.Value * 304.8, kn))
-
-        TransactionManager.Instance.TransactionTaskDone()
-        log.insert(0, "%d of %d picks dimensioned" % (len(created), len(picks)))
-        OUT = log
+            TransactionManager.Instance.TransactionTaskDone()
+            for it in items:
+                log.append("%s = %.0f mm  keynote '%s'"
+                           % (it[3], abs(it[0]) * 304.8, it[2]))
+            log.insert(0, "1 dimension with %d strings created" % len(items))
+            OUT = log
 
     except Exception as ex:
         try:

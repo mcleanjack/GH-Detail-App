@@ -13,14 +13,15 @@
 
 ## What it does
 - Creates the **Standard Dimension_Penetration** linear style the first time it runs, by
-  duplicating an existing linear style and setting a blue colour, 2.5 mm Arial text, a
-  transparent background and a diagonal tick. If the style already exists, it is used as it is.
-- Draws one dimension for each pick, from the slab edge to the reference plane you
-  highlighted with Tab. If Revit hands back only the fixture rather than the plane, the
+  duplicating an existing linear style and setting Dimension String Type = Baseline, a blue colour, 2.5 mm Arial text, a
+  transparent background and a diagonal tick. If the style already exists, it is used as it is, except that Dimension String Type is set to Baseline.
+- Draws **one baseline dimension** from the slab edge to every reference plane you
+  picked (the strings stack using the Baseline Offset). It is placed where you first
+  click. Each string goes to the reference plane you highlighted with Tab. If Revit hands back only the fixture rather than the plane, the
   script uses the family reference plane that is parallel to the edge and nearest to
   where you clicked. Rotated and mirrored fixtures are handled.
 - Writes each fixture's **Keynote** (instance keynote first, otherwise type keynote) to the
-  dimension's **Below** text.
+  **Below** text of that fixture's string.
 - Turns **Leader** on and sets **Baseline Offset** to 7 mm.
 - Shows a report in the Watch node: what was dimensioned, what was skipped, and why.
 
