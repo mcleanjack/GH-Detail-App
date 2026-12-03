@@ -67,6 +67,45 @@ REF_PLANE_NAME = _in(4, "")
 log = []
 
 
+# ------------------------------------------------ always re-run next time
+# Dynamo only re-runs a node when an input changes. When this run
+# finishes, mark this node as changed so pressing Run again (Dynamo or
+# Dynamo Player) picks a new slab edge and fixtures without re-wiring.
+NODE_NAME = "Dimension Plumbing Fixtures from Slab Edge"
+
+
+def _schedule_rerun():
+    try:
+        clr.AddReference("DynamoRevitDS")
+        from Dynamo.Applications import DynamoRevit
+        try:
+            model = DynamoRevit.RevitDynamoModel
+        except Exception:
+            model = DynamoRevit().RevitDynamoModel
+        if model is None:
+            return
+
+        def _on_done(sender, args):
+            try:
+                model.EvaluationCompleted -= _on_done
+            except Exception:
+                pass
+            try:
+                for nd in model.CurrentWorkspace.Nodes:
+                    if nd.Name == NODE_NAME or \
+                            "PythonNode" in nd.GetType().Name:
+                        nd.MarkNodeAsModified(True)
+            except Exception:
+                pass
+
+        model.EvaluationCompleted += _on_done
+    except Exception:
+        pass  # not critical - the Run toggle still forces a re-run
+
+
+_schedule_rerun()
+
+
 # ---------------------------------------------------------------- helpers
 def flat(p, z=0.0):
     return XYZ(p.X, p.Y, z)

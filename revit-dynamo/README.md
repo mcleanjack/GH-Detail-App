@@ -25,12 +25,13 @@
 - Turns **Leader** on and sets **Baseline Offset** to 7 mm.
 - Tests every reference in a hidden transaction first. A reference Revit rejects is left
   out and listed in the report, so no "references are invalid" error dialog appears.
+- Marks itself to run again after each run, so pressing Run repeatedly works without re-wiring.
 - Shows a report in the Watch node: what was dimensioned, what was skipped, and why.
 
 ## Inputs
 | Input | Default |
 |---|---|
-| Run (toggle to re-run in Dynamo) | true |
+| Run (spare toggle: flip it to force a re-run if Run ever does nothing) | true |
 | Dimension Style Name | Standard Dimension_Penetration |
 | Text Size (mm) | 2.5 |
 | Baseline Offset (mm) | 7 |
