@@ -7,16 +7,18 @@
 1. Open a plan view (for example *14 - SLAB PLAN*).
 2. Run the graph from **Dynamo Player** (or from Dynamo with Run set to Manual).
 3. Pick the **slab edge**.
-4. Pick each plumbing fixture, then click **Finish** (the green tick on the Options Bar).
+4. For each fixture, hover over it and press **Tab** until the reference plane you want is
+   highlighted, then click. Click **Finish** (the green tick on the Options Bar) when done.
+   The dimension line passes through the point you click.
 
 ## What it does
 - Creates the **Standard Dimension_Penetration** linear style the first time it runs, by
   duplicating an existing linear style and setting a blue colour, 2.5 mm Arial text, a
   transparent background and a diagonal tick. If the style already exists, it is used as it is.
-- Draws one dimension for each fixture, from the slab edge to the fixture's reference plane
-  that runs parallel to the edge. It tries *Center (Front/Back)* or *Center (Left/Right)*
-  first, then Front/Back/Left/Right, then strong/weak references. Rotated and mirrored
-  fixtures are handled.
+- Draws one dimension for each pick, from the slab edge to the reference plane you
+  highlighted with Tab. If Revit hands back only the fixture rather than the plane, the
+  script uses the family reference plane that is parallel to the edge and nearest to
+  where you clicked. Rotated and mirrored fixtures are handled.
 - Writes each fixture's **Keynote** (instance keynote first, otherwise type keynote) to the
   dimension's **Below** text.
 - Turns **Leader** on and sets **Baseline Offset** to 7 mm.
@@ -29,7 +31,7 @@
 | Dimension Style Name | Standard Dimension_Penetration |
 | Text Size (mm) | 2.5 |
 | Baseline Offset (mm) | 7 |
-| Fixture Ref Plane Name (optional) | blank (choose automatically) |
+| Fixture Ref Plane Name (optional) | blank (a named plane to add to the planes considered) |
 
 ## Notes
 - The fixture families need their centre reference planes set to *Center (Front/Back)* /

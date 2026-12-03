@@ -6,11 +6,12 @@ Dynamo Python node (works on CPython3 / PythonNet3 and IronPython2).
 
 Workflow when run (best from Dynamo Player):
   1. Pick a SLAB EDGE in the active plan view.
-  2. Pick plumbing fixtures one by one, then click Finish (green tick)
-     on the Options Bar.
-  3. One dimension is drawn from the slab edge to each fixture's
-     reference plane that runs parallel to the slab edge
-     (Center Front/Back or Center Left/Right in the family).
+  2. For each fixture: hover it, press TAB until the reference plane you
+     want is highlighted, then click. Click Finish (green tick) when done.
+  3. One dimension is drawn from the slab edge to that reference plane,
+     through the point you clicked. If Revit only returns the fixture,
+     the family reference plane parallel to the edge that is nearest
+     your click is used.
   4. Each fixture's Keynote is written to the dimension's "Below" text.
 
 Inputs:
@@ -19,7 +20,7 @@ Inputs:
   IN[2]  Text size (mm)     (number) default 2.5
   IN[3]  Baseline offset mm (number) default 7.0
   IN[4]  Ref plane name     (string) optional - named ref plane in the
-                                     family to try first (blank = auto)
+                                     family to include as a candidate
 """
 
 import clr
@@ -173,14 +174,18 @@ def is_plumbing(e):
         return False
 
 
-class FixtureFilter(ISelectionFilter):
+class FixtureRefFilter(ISelectionFilter):
+    """Allows picking points / references on plumbing fixtures (Tab cycles)."""
     __namespace__ = NS
 
     def AllowElement(self, e):
         return is_plumbing(e)
 
     def AllowReference(self, r, p):
-        return False
+        try:
+            return is_plumbing(doc.GetElement(r))
+        except Exception:
+            return False
 
 
 # ---------------------------------------------------- geometry helpers
@@ -208,42 +213,81 @@ def fixture_point(fi):
     return flat(bb.Min.Add(bb.Max).Multiply(0.5))
 
 
-def fixture_refs(fi, edge_normal):
-    """Ordered candidate references whose plane is parallel to the slab edge."""
+REF_TYPES = [
+    ("CenterFrontBack", "Y"), ("CenterLeftRight", "X"),
+    ("Front", "Y"), ("Back", "Y"), ("Left", "X"), ("Right", "X"),
+    ("StrongReference", None), ("WeakReference", None),
+]
+
+
+def ref_key(r):
+    try:
+        return r.ConvertToStableRepresentation(doc)
+    except Exception:
+        return str(r)
+
+
+def is_family_ref_plane(fi, r):
+    """True if r is one of the family's reference planes / lines."""
+    try:
+        t = fi.GetReferenceType(r)
+        return str(t) != "NotAReference"
+    except Exception:
+        return False
+
+
+def candidate_refs(fi, edge_normal):
+    """All family reference planes that could be parallel to the edge."""
     tf = fi.GetTransform()
-    bx, by = flat(tf.BasisX).Normalize(), flat(tf.BasisY).Normalize()
-    # Plane normal for each reference type (family local axes)
-    #   Front/Back planes are normal to family Y,
-    #   Left/Right planes are normal to family X.
-    groups = [
-        (FamilyInstanceReferenceType.CenterFrontBack, by),
-        (FamilyInstanceReferenceType.CenterLeftRight, bx),
-        (FamilyInstanceReferenceType.Front, by),
-        (FamilyInstanceReferenceType.Back, by),
-        (FamilyInstanceReferenceType.Left, bx),
-        (FamilyInstanceReferenceType.Right, bx),
-    ]
-    out = []
-    # 1. A named reference plane, if the user supplied one
+    axes = {"X": flat(tf.BasisX).Normalize(), "Y": flat(tf.BasisY).Normalize()}
+    out, keys = [], set()
+
+    def add(r):
+        k = ref_key(r)
+        if k not in keys:
+            keys.add(k)
+            out.append(r)
+
     if REF_PLANE_NAME:
         try:
             r = fi.GetReferenceByName(REF_PLANE_NAME)
             if r is not None:
-                out.append(r)
+                add(r)
         except Exception:
             pass
-    # 2. Standard reference types that are parallel to the edge
-    for rtype, normal in groups:
-        if abs(normal.DotProduct(edge_normal)) > 0.999:
-            for r in fi.GetReferences(rtype):
-                out.append(r)
-    # 3. Last resort: strong / weak references (orientation unknown,
-    #    tried inside a sub-transaction)
-    for rtype in (FamilyInstanceReferenceType.StrongReference,
-                  FamilyInstanceReferenceType.WeakReference):
+    for tname, axis in REF_TYPES:
+        rtype = getattr(FamilyInstanceReferenceType, tname, None)
+        if rtype is None:
+            continue
+        if axis and abs(axes[axis].DotProduct(edge_normal)) < 0.999:
+            continue  # plane is not parallel to the slab edge
         for r in fi.GetReferences(rtype):
-            out.append(r)
+            add(r)
     return out
+
+
+def try_dim(edge_ref, fref, dim_line, dim_type, keep):
+    """Create a dimension; keep it or roll back. Returns (dim, value)."""
+    ra = ReferenceArray()
+    ra.Append(edge_ref)
+    ra.Append(fref)
+    st = SubTransaction(doc)
+    st.Start()
+    try:
+        dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)
+        doc.Regenerate()
+        val = dim.Value if dim is not None else None
+        if val is None:
+            st.RollBack()
+            return None, None
+        if keep:
+            st.Commit()
+            return dim, val
+        st.RollBack()
+        return None, val
+    except Exception:
+        st.RollBack()
+        return None, None
 
 
 def keynote_of(fi):
@@ -260,6 +304,8 @@ def keynote_of(fi):
 
 # ---------------------------------------------------------------- main
 OUT = None
+PROMPT = ("Hover a fixture, press TAB to highlight the reference plane, click. "
+          "Repeat for each fixture, then click Finish (green tick)")
 if view.ViewType not in (ViewType.FloorPlan, ViewType.CeilingPlan,
                          ViewType.EngineeringPlan, ViewType.AreaPlan):
     OUT = "Open a plan view (e.g. 14 - SLAB PLAN) before running."
@@ -268,25 +314,13 @@ else:
         edge_ref = uidoc.Selection.PickObject(
             ObjectType.Edge, "Pick the SLAB EDGE to dimension from")
         try:
-            refs = uidoc.Selection.PickObjects(
-                ObjectType.Element, FixtureFilter(),
-                "Pick plumbing fixtures, then click Finish (green tick)")
+            picks = uidoc.Selection.PickObjects(
+                ObjectType.PointOnElement, FixtureRefFilter(), PROMPT)
         except Exception as ex:
             if is_cancel(ex):
                 raise
             # selection filter unsupported by this Python engine - pick freely
-            refs = uidoc.Selection.PickObjects(
-                ObjectType.Element,
-                "Pick plumbing fixtures, then click Finish (green tick)")
-
-        fixtures = []
-        seen = set()
-        for r in refs:
-            e = doc.GetElement(r)
-            if isinstance(e, FamilyInstance) and is_plumbing(e) \
-                    and e.Id.ToString() not in seen:
-                seen.add(e.Id.ToString())
-                fixtures.append(e)
+            picks = uidoc.Selection.PickObjects(ObjectType.PointOnElement, PROMPT)
 
         p0, d = edge_line(edge_ref)
         n = XYZ(-d.Y, d.X, 0)  # slab edge normal in plan
@@ -298,41 +332,63 @@ else:
 
         TransactionManager.Instance.EnsureInTransaction(doc)
         dim_type = get_or_create_dim_type()
-        created = []
+        created, done = [], set()
 
-        for fi in fixtures:
+        for pick in picks:
+            fi = doc.GetElement(pick)
+            if not (isinstance(fi, FamilyInstance) and is_plumbing(fi)):
+                continue
             name = "%s [%s]" % (fi.Name, fi.Id.ToString())
-            P = fixture_point(fi)
-            Q = p0.Add(d.Multiply(P.Subtract(p0).DotProduct(d)))  # foot of perpendicular
-            if P.DistanceTo(Q) < 1e-4:
-                log.append("Skipped %s: sits on the slab edge" % name)
+
+            # Where the user clicked (falls back to the fixture origin)
+            try:
+                C = flat(pick.GlobalPoint)
+            except Exception:
+                C = fixture_point(fi)
+            Q = p0.Add(d.Multiply(C.Subtract(p0).DotProduct(d)))  # foot on edge
+            click_dist = C.DistanceTo(Q)
+            if click_dist < 1e-4:
+                log.append("Skipped %s: picked point is on the slab edge" % name)
                 continue
-            dim_line = Line.CreateBound(flat(Q, z), flat(P, z))
+            dim_line = Line.CreateBound(flat(Q, z), flat(C, z))
 
-            dim = None
-            for fref in fixture_refs(fi, n):
-                ra = ReferenceArray()
-                ra.Append(edge_ref)
-                ra.Append(fref)
-                st = SubTransaction(doc)
-                st.Start()
-                try:
-                    dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)
-                    doc.Regenerate()
-                    if dim is not None and dim.Value is not None:
-                        st.Commit()
-                        break
-                    st.RollBack()
-                    dim = None
-                except Exception:
-                    st.RollBack()
-                    dim = None
+            # 1. The reference plane highlighted with TAB, if Revit gave us one
+            chosen = None
+            if is_family_ref_plane(fi, pick):
+                _, v = try_dim(edge_ref, pick, dim_line, dim_type, False)
+                if v is not None:
+                    chosen = pick
+            # 2. Otherwise the family reference plane parallel to the slab
+            #    edge that is closest to where you clicked
+            if chosen is None:
+                best = None
+                for r in candidate_refs(fi, n):
+                    _, v = try_dim(edge_ref, r, dim_line, dim_type, False)
+                    if v is None:
+                        continue
+                    diff = abs(v - click_dist)
+                    if best is None or diff < best[0]:
+                        best = (diff, r)
+                if best is not None:
+                    chosen = best[1]
 
-            if dim is None:
+            if chosen is None:
                 log.append("FAILED %s: no reference plane parallel to the "
-                           "slab edge (check family has Center (Front/Back) "
-                           "and Center (Left/Right) set as references)" % name)
+                           "slab edge (set the family's planes to Is Reference: "
+                           "Center (Front/Back) / Center (Left/Right))" % name)
                 continue
+
+            key = fi.Id.ToString() + "|" + ref_key(chosen)
+            if key in done:
+                log.append("Skipped %s: that reference plane is already "
+                           "dimensioned" % name)
+                continue
+
+            dim, _ = try_dim(edge_ref, chosen, dim_line, dim_type, True)
+            if dim is None:
+                log.append("FAILED %s: Revit refused the dimension" % name)
+                continue
+            done.add(key)
 
             kn = keynote_of(fi)
             if kn:
@@ -351,8 +407,7 @@ else:
                        % (name, dim.Value * 304.8, kn))
 
         TransactionManager.Instance.TransactionTaskDone()
-        log.insert(0, "%d of %d fixtures dimensioned" %
-                   (len(created), len(fixtures)))
+        log.insert(0, "%d of %d picks dimensioned" % (len(created), len(picks)))
         OUT = log
 
     except Exception as ex:
