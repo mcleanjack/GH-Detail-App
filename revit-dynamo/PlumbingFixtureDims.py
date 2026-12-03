@@ -197,7 +197,7 @@ def edge_line(edge_ref):
         raise Exception("Picked edge is vertical / zero length in plan.")
     if not isinstance(crv, Line):
         log.append("Warning: slab edge is curved - using its chord.")
-    return p0, (p1 - p0).Normalize()
+    return p0, p1.Subtract(p0).Normalize()
 
 
 def fixture_point(fi):
@@ -205,7 +205,7 @@ def fixture_point(fi):
     if isinstance(loc, LocationPoint):
         return flat(loc.Point)
     bb = fi.get_BoundingBox(view) or fi.get_BoundingBox(None)
-    return flat((bb.Min + bb.Max) * 0.5)
+    return flat(bb.Min.Add(bb.Max).Multiply(0.5))
 
 
 def fixture_refs(fi, edge_normal):
@@ -303,7 +303,7 @@ else:
         for fi in fixtures:
             name = "%s [%s]" % (fi.Name, fi.Id.ToString())
             P = fixture_point(fi)
-            Q = p0 + d * (P - p0).DotProduct(d)  # foot of perpendicular
+            Q = p0.Add(d.Multiply(P.Subtract(p0).DotProduct(d)))  # foot of perpendicular
             if P.DistanceTo(Q) < 1e-4:
                 log.append("Skipped %s: sits on the slab edge" % name)
                 continue
