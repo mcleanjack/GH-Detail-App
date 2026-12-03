@@ -1,5 +1,5 @@
 {
-  "Uuid": "dcbed732-f61c-4887-adcf-594b87c62bac",
+  "Uuid": "57f2191e-f91d-46a8-8520-30734419ae08",
   "IsCustomNode": false,
   "Description": "Pick a slab edge, then plumbing fixtures (Finish to end). Dimensions each fixture's parallel reference plane from the slab edge with its keynote as Below text.",
   "Name": "PlumbingFixtureDims",
@@ -8,35 +8,35 @@
   },
   "Inputs": [
     {
-      "Id": "efaf5499dbd2439c95d7269604542022",
+      "Id": "a325eb024af34d51912a054b0c475cde",
       "Name": "Run (toggle to re-run)",
       "Type": "boolean",
       "Value": "true",
       "Description": "Toggle to re-run"
     },
     {
-      "Id": "b6cba82b50ff482495b2dfe570f02109",
+      "Id": "3145150b7c024814b2075d6841e0edfb",
       "Name": "Dimension Style Name",
       "Type": "string",
       "Value": "Standard Dimension_Penetration",
       "Description": "Dimension style name"
     },
     {
-      "Id": "d3175006d3784bcaa6939e005a4f6738",
+      "Id": "9e8ab2762b6b4f0f932f35edd7c1302c",
       "Name": "Text Size (mm)",
       "Type": "number",
       "Value": "2.5",
       "Description": "Text size (mm) for new style"
     },
     {
-      "Id": "215c29743ec548649569af9815273af4",
+      "Id": "cfab0732e5b0457b93b1ecffde24abdf",
       "Name": "Baseline Offset (mm)",
       "Type": "number",
       "Value": "7.0",
       "Description": "Baseline offset (mm)"
     },
     {
-      "Id": "5bb56f46923643e1b043245b32ef63d4",
+      "Id": "76789d11d59b49f482c19a4265eb7026",
       "Name": "Fixture Ref Plane Name (optional)",
       "Type": "string",
       "Value": "",
@@ -53,7 +53,7 @@
       "Inputs": [],
       "Outputs": [
         {
-          "Id": "fead4e44e7a34662a8970b56da3a881c",
+          "Id": "e11552aa8d6b439fb00566c6d56c19d3",
           "Name": "",
           "Description": "Output",
           "UsingDefaultValue": false,
@@ -62,7 +62,7 @@
           "KeepListStructure": false
         }
       ],
-      "Id": "efaf5499dbd2439c95d7269604542022",
+      "Id": "a325eb024af34d51912a054b0c475cde",
       "Replication": "Disabled"
     },
     {
@@ -73,7 +73,7 @@
       "Inputs": [],
       "Outputs": [
         {
-          "Id": "e80550d5b7fc434f84b584c44ede3b89",
+          "Id": "731a40f2697d4f9da583b28f92c5297b",
           "Name": "",
           "Description": "Output",
           "UsingDefaultValue": false,
@@ -82,7 +82,7 @@
           "KeepListStructure": false
         }
       ],
-      "Id": "b6cba82b50ff482495b2dfe570f02109",
+      "Id": "3145150b7c024814b2075d6841e0edfb",
       "Replication": "Disabled"
     },
     {
@@ -94,7 +94,7 @@
       "Inputs": [],
       "Outputs": [
         {
-          "Id": "cf90ea7689eb48029cebcba61f163e3f",
+          "Id": "748614e06669466696da5bc05003d3f4",
           "Name": "",
           "Description": "Output",
           "UsingDefaultValue": false,
@@ -103,7 +103,7 @@
           "KeepListStructure": false
         }
       ],
-      "Id": "d3175006d3784bcaa6939e005a4f6738",
+      "Id": "9e8ab2762b6b4f0f932f35edd7c1302c",
       "Replication": "Disabled"
     },
     {
@@ -115,7 +115,7 @@
       "Inputs": [],
       "Outputs": [
         {
-          "Id": "16ec61a0bd334188b311c690d0522396",
+          "Id": "86d11a86184642d49dd0c68ef849fca0",
           "Name": "",
           "Description": "Output",
           "UsingDefaultValue": false,
@@ -124,7 +124,7 @@
           "KeepListStructure": false
         }
       ],
-      "Id": "215c29743ec548649569af9815273af4",
+      "Id": "cfab0732e5b0457b93b1ecffde24abdf",
       "Replication": "Disabled"
     },
     {
@@ -135,7 +135,7 @@
       "Inputs": [],
       "Outputs": [
         {
-          "Id": "4a81cfde5e6a49f5ba6cdcb10d22e77d",
+          "Id": "92e62b75908e458a87470fc715c8d62b",
           "Name": "",
           "Description": "Output",
           "UsingDefaultValue": false,
@@ -144,18 +144,18 @@
           "KeepListStructure": false
         }
       ],
-      "Id": "5bb56f46923643e1b043245b32ef63d4",
+      "Id": "76789d11d59b49f482c19a4265eb7026",
       "Replication": "Disabled"
     },
     {
       "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
       "NodeType": "PythonScriptNode",
-      "Code": "# -*- coding: utf-8 -*-\n\"\"\"\nPlumbing Fixture Dimensions from Slab Edge\n------------------------------------------\nDynamo Python node (works on CPython3 / PythonNet3 and IronPython2).\n\nWorkflow when run (best from Dynamo Player):\n  1. Pick a SLAB EDGE in the active plan view.\n  2. For each fixture: hover it, press TAB until the reference plane you\n     want is highlighted, then click. Click Finish (green tick) when done.\n  3. ONE baseline dimension is drawn from the slab edge to all the picked\n     reference planes (strings stacked by the Baseline Offset), placed at\n     your first click. If Revit only returns the fixture, the family\n     reference plane parallel to the edge nearest your click is used.\n  4. Each fixture's Keynote is written to its string's \"Below\" text.\n\nInputs:\n  IN[0]  Run                (bool)   toggle to force a re-run in Dynamo\n  IN[1]  Dimension style    (string) default \"Standard Dimension_Penetration\"\n  IN[2]  Text size (mm)     (number) default 2.5\n  IN[3]  Baseline offset mm (number) default 7.0\n  IN[4]  Ref plane name     (string) optional - named ref plane in the\n                                     family to include as a candidate\n\"\"\"\n\nimport clr\nimport uuid\n\nclr.AddReference(\"RevitAPI\")\nclr.AddReference(\"RevitAPIUI\")\nclr.AddReference(\"RevitServices\")\n\nfrom Autodesk.Revit.DB import (\n    BuiltInCategory, BuiltInParameter, DimensionType, DimensionStyleType,\n    FamilyInstance, FamilyInstanceReferenceType, FilteredElementCollector,\n    ElementType, LocationPoint, Line, ReferenceArray, StorageType,\n    SubTransaction, ViewType, XYZ, Edge, Curve, ElementId\n)\nfrom Autodesk.Revit.UI.Selection import ObjectType, ISelectionFilter\nfrom RevitServices.Persistence import DocumentManager\nfrom RevitServices.Transactions import TransactionManager\n\ndoc = DocumentManager.Instance.CurrentDBDocument\nuidoc = DocumentManager.Instance.CurrentUIApplication.ActiveUIDocument\nview = doc.ActiveView\n\nMM = 1.0 / 304.8  # mm -> Revit internal feet\n\n\ndef _in(i, default):\n    try:\n        v = IN[i]\n        if v is None or (isinstance(v, str) and v.strip() == \"\"):\n            return default\n        return v\n    except Exception:\n        return default\n\n\nSTYLE_NAME = _in(1, \"Standard Dimension_Penetration\")\nTEXT_SIZE_MM = float(_in(2, 2.5))\nBASELINE_OFFSET_MM = float(_in(3, 7.0))\nREF_PLANE_NAME = _in(4, \"\")\n\nlog = []\n\n\n# ---------------------------------------------------------------- helpers\ndef flat(p, z=0.0):\n    return XYZ(p.X, p.Y, z)\n\n\ndef is_cancel(ex):\n    return \"OperationCanceled\" in type(ex).__name__ or \\\n           \"OperationCanceled\" in str(ex)\n\n\ndef set_param(elem, bip_name, ui_name, value):\n    \"\"\"Set a parameter by BuiltInParameter name, falling back to UI name.\"\"\"\n    p = None\n    bip = getattr(BuiltInParameter, bip_name, None) if bip_name else None\n    if bip is not None:\n        p = elem.get_Parameter(bip)\n    if p is None and ui_name:\n        p = elem.LookupParameter(ui_name)\n    if p is None or p.IsReadOnly:\n        return False\n    try:\n        st = p.StorageType\n        if st == StorageType.Integer:\n            p.Set(int(value))\n        elif st == StorageType.Double:\n            p.Set(float(value))\n        elif st == StorageType.String:\n            p.Set(str(value))\n        elif st == StorageType.ElementId:\n            p.Set(value)\n        return True\n    except Exception:\n        return False\n\n\ndef find_tick(name_parts):\n    \"\"\"Find an arrowhead / tick mark type, e.g. 'Diagonal 3mm'.\"\"\"\n    arrow_bip = getattr(BuiltInParameter, \"ARROW_TYPE\", None)\n    types = list(FilteredElementCollector(doc).OfClass(ElementType))\n    for part in name_parts:\n        for t in types:\n            try:\n                is_arrow = t.FamilyName == \"Arrowhead\" or (\n                    arrow_bip is not None and\n                    t.get_Parameter(arrow_bip) is not None)\n                n = t.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM)\n                n = n.AsString() if n else \"\"\n                if is_arrow and part.lower() in (n or \"\").lower():\n                    return t.Id\n            except Exception:\n                continue\n    return None\n\n\n# ---------------------------------------------------- dimension style\ndef string_type_param(dim_type):\n    \"\"\"Find the 'Dimension String Type' parameter on a dimension style.\"\"\"\n    for bip_name in (\"LINEAR_DIM_TYPE\", \"DIM_STYLE_DIM_STRING_TYPE\",\n                     \"DIM_STRING_TYPE\"):\n        bip = getattr(BuiltInParameter, bip_name, None)\n        if bip is not None:\n            p = dim_type.get_Parameter(bip)\n            if p is not None:\n                return p\n    p = dim_type.LookupParameter(\"Dimension String Type\")\n    if p is not None:\n        return p\n    for p in dim_type.Parameters:  # any parameter whose name mentions it\n        try:\n            if \"string type\" in p.Definition.Name.lower():\n                return p\n        except Exception:\n            pass\n    return None\n\n\ndef make_baseline(dim_type):\n    \"\"\"Set 'Dimension String Type' to Baseline and check it took.\"\"\"\n    p = string_type_param(dim_type)\n    if p is None or p.IsReadOnly:\n        log.append(\"Warning: 'Dimension String Type' not found or read-only - \"\n                   \"set it to Baseline in Edit Type.\")\n        return False\n\n    def reads_baseline():\n        try:\n            return (p.AsValueString() or \"\").strip().lower() == \"baseline\"\n        except Exception:\n            return False\n\n    if reads_baseline():\n        return True\n    original = p.AsInteger()\n    for v in (1, 0, 2, 3):  # try each value until it reads \"Baseline\"\n        try:\n            p.Set(v)\n            doc.Regenerate()\n            if reads_baseline():\n                log.append(\"Set '%s' Dimension String Type = Baseline\" % STYLE_NAME)\n                return True\n        except Exception:\n            pass\n    try:\n        p.Set(original)\n    except Exception:\n        pass\n    log.append(\"Warning: could not set Dimension String Type to Baseline \"\n               \"(currently '%s'). Set it in Edit Type.\" % p.AsValueString())\n    return False\n\n\ndef get_or_create_dim_type():\n    linear = [d for d in FilteredElementCollector(doc).OfClass(DimensionType)\n              if d.StyleType == DimensionStyleType.Linear]\n    for d in linear:\n        nm = d.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()\n        if nm == STYLE_NAME:\n            log.append(\"Using existing dimension style '%s'\" % STYLE_NAME)\n            make_baseline(d)\n            return d\n    if not linear:\n        raise Exception(\"No linear dimension type in project to duplicate.\")\n\n    # Prefer duplicating a 'Standard'-ish linear style\n    base = linear[0]\n    for d in linear:\n        nm = d.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()\n        if \"standard\" in nm.lower() or \"linear\" in nm.lower():\n            base = d\n            break\n\n    new_t = base.Duplicate(STYLE_NAME)\n\n    blue = 0 + 0 * 256 + 255 * 65536  # Revit colour int = R + G*256 + B*65536\n    set_param(new_t, \"LINE_COLOR\", \"Color\", blue)\n    set_param(new_t, \"TEXT_SIZE\", \"Text Size\", TEXT_SIZE_MM * MM)\n    set_param(new_t, \"TEXT_FONT\", \"Text Font\", \"Arial\")\n    set_param(new_t, \"DIM_TEXT_BACKGROUND\", \"Text Background\", 1)  # transparent\n    set_param(new_t, \"TEXT_DIST_TO_LINE\", \"Text Offset\", 1.0 * MM)\n    set_param(new_t, \"LINE_PEN\", \"Line Weight\", 1)\n    set_param(new_t, \"WITNS_LINE_GAP_TO_ELT\", \"Witness Line Gap to Element\", 0.0)\n    set_param(new_t, \"WITNS_LINE_EXTENSION\", \"Witness Line Extension\", 1.5 * MM)\n    set_param(new_t, None, \"Dimension Line Extension\", 1.5 * MM)\n    tick = find_tick([\"Diagonal 3mm\", \"Diagonal 2mm\", \"Diagonal\"])\n    if tick is not None:\n        set_param(new_t, None, \"Tick Mark\", tick)\n    log.append(\"Created dimension style '%s' from '%s'\"\n               % (STYLE_NAME,\n                  base.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()))\n    make_baseline(new_t)\n    return new_t\n\n\n# ---------------------------------------------------- selection filters\nNS = \"PlumbDims_\" + uuid.uuid4().hex  # unique per run (PythonNet needs it)\n\n\nPLUMB_CAT = str(ElementId(BuiltInCategory.OST_PlumbingFixtures))\n\n\ndef is_plumbing(e):\n    try:\n        return e.Category is not None and str(e.Category.Id) == PLUMB_CAT\n    except Exception:\n        return False\n\n\nclass FixtureRefFilter(ISelectionFilter):\n    \"\"\"Allows picking points / references on plumbing fixtures (Tab cycles).\"\"\"\n    __namespace__ = NS\n\n    def AllowElement(self, e):\n        return is_plumbing(e)\n\n    def AllowReference(self, r, p):\n        try:\n            return is_plumbing(doc.GetElement(r))\n        except Exception:\n            return False\n\n\n# ---------------------------------------------------- geometry helpers\ndef edge_line(edge_ref):\n    \"\"\"Return (p0, unit direction) of the picked edge, flattened to XY.\"\"\"\n    el = doc.GetElement(edge_ref)\n    geo = el.GetGeometryObjectFromReference(edge_ref)\n    crv = geo.AsCurve() if isinstance(geo, Edge) else geo\n    if not isinstance(crv, Curve):\n        raise Exception(\"Picked object is not an edge.\")\n    p0 = flat(crv.GetEndPoint(0))\n    p1 = flat(crv.GetEndPoint(1))\n    if p0.DistanceTo(p1) < 1e-6:\n        raise Exception(\"Picked edge is vertical / zero length in plan.\")\n    if not isinstance(crv, Line):\n        log.append(\"Warning: slab edge is curved - using its chord.\")\n    return p0, p1.Subtract(p0).Normalize()\n\n\ndef fixture_point(fi):\n    loc = fi.Location\n    if isinstance(loc, LocationPoint):\n        return flat(loc.Point)\n    bb = fi.get_BoundingBox(view) or fi.get_BoundingBox(None)\n    return flat(bb.Min.Add(bb.Max).Multiply(0.5))\n\n\nREF_TYPES = [\n    (\"CenterFrontBack\", \"Y\"), (\"CenterLeftRight\", \"X\"),\n    (\"Front\", \"Y\"), (\"Back\", \"Y\"), (\"Left\", \"X\"), (\"Right\", \"X\"),\n    (\"StrongReference\", None), (\"WeakReference\", None),\n]\n\n\ndef ref_key(r):\n    try:\n        return r.ConvertToStableRepresentation(doc)\n    except Exception:\n        return str(r)\n\n\ndef is_family_ref_plane(fi, r):\n    \"\"\"True if r is one of the family's reference planes / lines.\"\"\"\n    try:\n        t = fi.GetReferenceType(r)\n        return str(t) != \"NotAReference\"\n    except Exception:\n        return False\n\n\ndef candidate_refs(fi, edge_normal):\n    \"\"\"All family reference planes that could be parallel to the edge.\"\"\"\n    tf = fi.GetTransform()\n    axes = {\"X\": flat(tf.BasisX).Normalize(), \"Y\": flat(tf.BasisY).Normalize()}\n    out, keys = [], set()\n\n    def add(r):\n        k = ref_key(r)\n        if k not in keys:\n            keys.add(k)\n            out.append(r)\n\n    if REF_PLANE_NAME:\n        try:\n            r = fi.GetReferenceByName(REF_PLANE_NAME)\n            if r is not None:\n                add(r)\n        except Exception:\n            pass\n    for tname, axis in REF_TYPES:\n        rtype = getattr(FamilyInstanceReferenceType, tname, None)\n        if rtype is None:\n            continue\n        if axis and abs(axes[axis].DotProduct(edge_normal)) < 0.999:\n            continue  # plane is not parallel to the slab edge\n        for r in fi.GetReferences(rtype):\n            add(r)\n    return out\n\n\ndef try_dim(edge_ref, fref, dim_line, dim_type, keep):\n    \"\"\"Create a dimension; keep it or roll back. Returns (dim, value).\"\"\"\n    ra = ReferenceArray()\n    ra.Append(edge_ref)\n    ra.Append(fref)\n    st = SubTransaction(doc)\n    st.Start()\n    try:\n        dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)\n        doc.Regenerate()\n        val = dim.Value if dim is not None else None\n        if val is None:\n            st.RollBack()\n            return None, None\n        if keep:\n            st.Commit()\n            return dim, val\n        st.RollBack()\n        return None, val\n    except Exception:\n        st.RollBack()\n        return None, None\n\n\ndef keynote_of(fi):\n    for e in (fi, doc.GetElement(fi.GetTypeId())):\n        if e is None:\n            continue\n        p = e.get_Parameter(BuiltInParameter.KEYNOTE_PARAM)\n        if p is not None and p.HasValue:\n            s = p.AsString()\n            if s:\n                return s\n    return \"\"\n\n\n# ---------------------------------------------------------------- main\nOUT = None\nPROMPT = (\"Hover a fixture, press TAB to highlight the reference plane, click. \"\n          \"Repeat for each fixture, then click Finish (green tick)\")\nif view.ViewType not in (ViewType.FloorPlan, ViewType.CeilingPlan,\n                         ViewType.EngineeringPlan, ViewType.AreaPlan):\n    OUT = \"Open a plan view (e.g. 14 - SLAB PLAN) before running.\"\nelse:\n    try:\n        edge_ref = uidoc.Selection.PickObject(\n            ObjectType.Edge, \"Pick the SLAB EDGE to dimension from\")\n        try:\n            picks = uidoc.Selection.PickObjects(\n                ObjectType.PointOnElement, FixtureRefFilter(), PROMPT)\n        except Exception as ex:\n            if is_cancel(ex):\n                raise\n            # selection filter unsupported by this Python engine - pick freely\n            picks = uidoc.Selection.PickObjects(ObjectType.PointOnElement, PROMPT)\n\n        p0, d = edge_line(edge_ref)\n        n = XYZ(-d.Y, d.X, 0)  # slab edge normal in plan\n        z = 0.0\n        try:\n            z = view.GenLevel.Elevation\n        except Exception:\n            pass\n\n        TransactionManager.Instance.EnsureInTransaction(doc)\n        dim_type = get_or_create_dim_type()\n        items = []   # (signed distance, reference, keynote, label)\n        first_foot = None\n\n        for pick in picks:\n            fi = doc.GetElement(pick)\n            if not (isinstance(fi, FamilyInstance) and is_plumbing(fi)):\n                continue\n            name = \"%s [%s]\" % (fi.Name, fi.Id.ToString())\n\n            # Where the user clicked (falls back to the fixture origin)\n            try:\n                C = flat(pick.GlobalPoint)\n            except Exception:\n                C = fixture_point(fi)\n            Q = p0.Add(d.Multiply(C.Subtract(p0).DotProduct(d)))  # foot on edge\n            signed = C.Subtract(p0).DotProduct(n)\n            if abs(signed) < 1e-4:\n                log.append(\"Skipped %s: picked point is on the slab edge\" % name)\n                continue\n            if first_foot is None:\n                first_foot = Q\n            test_line = Line.CreateBound(flat(Q, z), flat(C, z))\n\n            # 1. The reference plane highlighted with TAB, if Revit gave us one\n            chosen, val = None, None\n            if is_family_ref_plane(fi, pick):\n                _, v = try_dim(edge_ref, pick, test_line, dim_type, False)\n                if v is not None:\n                    chosen, val = pick, v\n            # 2. Otherwise the family reference plane parallel to the slab\n            #    edge that is closest to where you clicked\n            if chosen is None:\n                best = None\n                for r in candidate_refs(fi, n):\n                    _, v = try_dim(edge_ref, r, test_line, dim_type, False)\n                    if v is None:\n                        continue\n                    diff = abs(v - abs(signed))\n                    if best is None or diff < best[0]:\n                        best = (diff, r, v)\n                if best is not None:\n                    chosen, val = best[1], best[2]\n\n            if chosen is None:\n                log.append(\"FAILED %s: no reference plane parallel to the \"\n                           \"slab edge (set the family's planes to Is Reference: \"\n                           \"Center (Front/Back) / Center (Left/Right))\" % name)\n                continue\n\n            sd = val if signed > 0 else -val\n            kn = keynote_of(fi)\n            if not kn:\n                log.append(\"Note: %s has no keynote\" % name)\n\n            # Same distance as an earlier pick -> share that string\n            dup = None\n            for it in items:\n                if abs(it[0] - sd) < 0.5 * MM:\n                    dup = it\n                    break\n            if dup is not None:\n                if kn and kn not in dup[2].split(\" / \"):\n                    dup[2] = (dup[2] + \" / \" + kn) if dup[2] else kn\n                log.append(\"Note: %s is at the same distance as %s - keynotes \"\n                           \"combined\" % (name, dup[3]))\n                continue\n            items.append([sd, chosen, kn, name])\n\n        if not items:\n            TransactionManager.Instance.TransactionTaskDone()\n            OUT = log + [\"Nothing to dimension.\"]\n        else:\n            # One dimension, references ordered outward from the slab edge\n            items.sort(key=lambda it: abs(it[0]))\n            lo = min([0.0] + [it[0] for it in items])\n            hi = max([0.0] + [it[0] for it in items])\n            a = first_foot.Add(n.Multiply(lo))\n            b = first_foot.Add(n.Multiply(hi))\n            dim_line = Line.CreateBound(flat(a, z), flat(b, z))\n\n            ra = ReferenceArray()\n            ra.Append(edge_ref)\n            for it in items:\n                ra.Append(it[1])\n            dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)\n            doc.Regenerate()\n\n            # Keynote under each string\n            if dim.NumberOfSegments == 0:\n                if items[0][2]:\n                    dim.Below = items[0][2]\n            else:\n                segs = sorted(list(dim.Segments),\n                              key=lambda sg: sg.Value if sg.Value else 0.0)\n                rest = list(items)\n                for sg in segs:\n                    # baseline: segment value = distance from slab edge\n                    if not rest:\n                        break\n                    match = min(rest, key=lambda it: abs(abs(it[0]) - (sg.Value or 0)))\n                    if abs(abs(match[0]) - (sg.Value or 0)) > 1 * MM:\n                        match = rest[0]  # continuous style: fall back to order\n                    rest.remove(match)\n                    if match[2]:\n                        try:\n                            sg.Below = match[2]\n                        except Exception:\n                            pass\n\n            set_param(dim, \"DIM_LEADER\", \"Leader\", 1)\n            set_param(dim, None, \"Baseline Offset\", BASELINE_OFFSET_MM * MM)\n\n            TransactionManager.Instance.TransactionTaskDone()\n            for it in items:\n                log.append(\"%s = %.0f mm  keynote '%s'\"\n                           % (it[3], abs(it[0]) * 304.8, it[2]))\n            log.insert(0, \"1 dimension with %d strings created\" % len(items))\n            OUT = log\n\n    except Exception as ex:\n        try:\n            TransactionManager.Instance.ForceCloseTransaction()\n        except Exception:\n            pass\n        OUT = \"Cancelled by user.\" if is_cancel(ex) else \"Error: %s\" % ex\n",
+      "Code": "# -*- coding: utf-8 -*-\n\"\"\"\nPlumbing Fixture Dimensions from Slab Edge\n------------------------------------------\nDynamo Python node (works on CPython3 / PythonNet3 and IronPython2).\n\nWorkflow when run (best from Dynamo Player):\n  1. Pick a SLAB EDGE in the active plan view.\n  2. For each fixture: hover it, press TAB until the reference plane you\n     want is highlighted, then click. Click Finish (green tick) when done.\n  3. ONE baseline dimension is drawn from the slab edge to all the picked\n     reference planes (strings stacked by the Baseline Offset), placed at\n     your first click. If Revit only returns the fixture, the family\n     reference plane parallel to the edge nearest your click is used.\n  4. Each fixture's Keynote is written to its string's \"Below\" text.\n\nInputs:\n  IN[0]  Run                (bool)   toggle to force a re-run in Dynamo\n  IN[1]  Dimension style    (string) default \"Standard Dimension_Penetration\"\n  IN[2]  Text size (mm)     (number) default 2.5\n  IN[3]  Baseline offset mm (number) default 7.0\n  IN[4]  Ref plane name     (string) optional - named ref plane in the\n                                     family to include as a candidate\n\"\"\"\n\nimport clr\nimport uuid\n\nclr.AddReference(\"RevitAPI\")\nclr.AddReference(\"RevitAPIUI\")\nclr.AddReference(\"RevitServices\")\n\nfrom Autodesk.Revit.DB import (\n    BuiltInCategory, BuiltInParameter, DimensionType, DimensionStyleType,\n    FamilyInstance, FamilyInstanceReferenceType, FilteredElementCollector,\n    ElementType, LocationPoint, Line, ReferenceArray, StorageType,\n    ViewType, XYZ, Edge, Curve, ElementId, Transaction, TransactionGroup,\n    TransactionStatus, IFailuresPreprocessor, FailureSeverity,\n    FailureProcessingResult\n)\nfrom Autodesk.Revit.UI.Selection import ObjectType, ISelectionFilter\nfrom RevitServices.Persistence import DocumentManager\nfrom RevitServices.Transactions import TransactionManager\n\ndoc = DocumentManager.Instance.CurrentDBDocument\nuidoc = DocumentManager.Instance.CurrentUIApplication.ActiveUIDocument\nview = doc.ActiveView\n\nMM = 1.0 / 304.8  # mm -> Revit internal feet\n\n\ndef _in(i, default):\n    try:\n        v = IN[i]\n        if v is None or (isinstance(v, str) and v.strip() == \"\"):\n            return default\n        return v\n    except Exception:\n        return default\n\n\nSTYLE_NAME = _in(1, \"Standard Dimension_Penetration\")\nTEXT_SIZE_MM = float(_in(2, 2.5))\nBASELINE_OFFSET_MM = float(_in(3, 7.0))\nREF_PLANE_NAME = _in(4, \"\")\n\nlog = []\n\n\n# ---------------------------------------------------------------- helpers\ndef flat(p, z=0.0):\n    return XYZ(p.X, p.Y, z)\n\n\ndef is_cancel(ex):\n    return \"OperationCanceled\" in type(ex).__name__ or \\\n           \"OperationCanceled\" in str(ex)\n\n\ndef set_param(elem, bip_name, ui_name, value):\n    \"\"\"Set a parameter by BuiltInParameter name, falling back to UI name.\"\"\"\n    p = None\n    bip = getattr(BuiltInParameter, bip_name, None) if bip_name else None\n    if bip is not None:\n        p = elem.get_Parameter(bip)\n    if p is None and ui_name:\n        p = elem.LookupParameter(ui_name)\n    if p is None or p.IsReadOnly:\n        return False\n    try:\n        st = p.StorageType\n        if st == StorageType.Integer:\n            p.Set(int(value))\n        elif st == StorageType.Double:\n            p.Set(float(value))\n        elif st == StorageType.String:\n            p.Set(str(value))\n        elif st == StorageType.ElementId:\n            p.Set(value)\n        return True\n    except Exception:\n        return False\n\n\ndef find_tick(name_parts):\n    \"\"\"Find an arrowhead / tick mark type, e.g. 'Diagonal 3mm'.\"\"\"\n    arrow_bip = getattr(BuiltInParameter, \"ARROW_TYPE\", None)\n    types = list(FilteredElementCollector(doc).OfClass(ElementType))\n    for part in name_parts:\n        for t in types:\n            try:\n                is_arrow = t.FamilyName == \"Arrowhead\" or (\n                    arrow_bip is not None and\n                    t.get_Parameter(arrow_bip) is not None)\n                n = t.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM)\n                n = n.AsString() if n else \"\"\n                if is_arrow and part.lower() in (n or \"\").lower():\n                    return t.Id\n            except Exception:\n                continue\n    return None\n\n\n# ---------------------------------------------------- dimension style\ndef string_type_param(dim_type):\n    \"\"\"Find the 'Dimension String Type' parameter on a dimension style.\"\"\"\n    for bip_name in (\"LINEAR_DIM_TYPE\", \"DIM_STYLE_DIM_STRING_TYPE\",\n                     \"DIM_STRING_TYPE\"):\n        bip = getattr(BuiltInParameter, bip_name, None)\n        if bip is not None:\n            p = dim_type.get_Parameter(bip)\n            if p is not None:\n                return p\n    p = dim_type.LookupParameter(\"Dimension String Type\")\n    if p is not None:\n        return p\n    for p in dim_type.Parameters:  # any parameter whose name mentions it\n        try:\n            if \"string type\" in p.Definition.Name.lower():\n                return p\n        except Exception:\n            pass\n    return None\n\n\ndef make_baseline(dim_type):\n    \"\"\"Set 'Dimension String Type' to Baseline and check it took.\"\"\"\n    p = string_type_param(dim_type)\n    if p is None or p.IsReadOnly:\n        log.append(\"Warning: 'Dimension String Type' not found or read-only - \"\n                   \"set it to Baseline in Edit Type.\")\n        return False\n\n    def reads_baseline():\n        try:\n            return (p.AsValueString() or \"\").strip().lower() == \"baseline\"\n        except Exception:\n            return False\n\n    if reads_baseline():\n        return True\n    original = p.AsInteger()\n    for v in (1, 0, 2, 3):  # try each value until it reads \"Baseline\"\n        try:\n            p.Set(v)\n            doc.Regenerate()\n            if reads_baseline():\n                log.append(\"Set '%s' Dimension String Type = Baseline\" % STYLE_NAME)\n                return True\n        except Exception:\n            pass\n    try:\n        p.Set(original)\n    except Exception:\n        pass\n    log.append(\"Warning: could not set Dimension String Type to Baseline \"\n               \"(currently '%s'). Set it in Edit Type.\" % p.AsValueString())\n    return False\n\n\ndef get_or_create_dim_type():\n    linear = [d for d in FilteredElementCollector(doc).OfClass(DimensionType)\n              if d.StyleType == DimensionStyleType.Linear]\n    for d in linear:\n        nm = d.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()\n        if nm == STYLE_NAME:\n            log.append(\"Using existing dimension style '%s'\" % STYLE_NAME)\n            make_baseline(d)\n            return d\n    if not linear:\n        raise Exception(\"No linear dimension type in project to duplicate.\")\n\n    # Prefer duplicating a 'Standard'-ish linear style\n    base = linear[0]\n    for d in linear:\n        nm = d.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()\n        if \"standard\" in nm.lower() or \"linear\" in nm.lower():\n            base = d\n            break\n\n    new_t = base.Duplicate(STYLE_NAME)\n\n    blue = 0 + 0 * 256 + 255 * 65536  # Revit colour int = R + G*256 + B*65536\n    set_param(new_t, \"LINE_COLOR\", \"Color\", blue)\n    set_param(new_t, \"TEXT_SIZE\", \"Text Size\", TEXT_SIZE_MM * MM)\n    set_param(new_t, \"TEXT_FONT\", \"Text Font\", \"Arial\")\n    set_param(new_t, \"DIM_TEXT_BACKGROUND\", \"Text Background\", 1)  # transparent\n    set_param(new_t, \"TEXT_DIST_TO_LINE\", \"Text Offset\", 1.0 * MM)\n    set_param(new_t, \"LINE_PEN\", \"Line Weight\", 1)\n    set_param(new_t, \"WITNS_LINE_GAP_TO_ELT\", \"Witness Line Gap to Element\", 0.0)\n    set_param(new_t, \"WITNS_LINE_EXTENSION\", \"Witness Line Extension\", 1.5 * MM)\n    set_param(new_t, None, \"Dimension Line Extension\", 1.5 * MM)\n    tick = find_tick([\"Diagonal 3mm\", \"Diagonal 2mm\", \"Diagonal\"])\n    if tick is not None:\n        set_param(new_t, None, \"Tick Mark\", tick)\n    log.append(\"Created dimension style '%s' from '%s'\"\n               % (STYLE_NAME,\n                  base.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM).AsString()))\n    make_baseline(new_t)\n    return new_t\n\n\n# ---------------------------------------------------- selection filters\nNS = \"PlumbDims_\" + uuid.uuid4().hex  # unique per run (PythonNet needs it)\n\n\nPLUMB_CAT = str(ElementId(BuiltInCategory.OST_PlumbingFixtures))\n\n\ndef is_plumbing(e):\n    try:\n        return e.Category is not None and str(e.Category.Id) == PLUMB_CAT\n    except Exception:\n        return False\n\n\nclass FixtureRefFilter(ISelectionFilter):\n    \"\"\"Allows picking points / references on plumbing fixtures (Tab cycles).\"\"\"\n    __namespace__ = NS\n\n    def AllowElement(self, e):\n        return is_plumbing(e)\n\n    def AllowReference(self, r, p):\n        try:\n            return is_plumbing(doc.GetElement(r))\n        except Exception:\n            return False\n\n\n# ---------------------------------------------------- geometry helpers\ndef edge_line(edge_ref):\n    \"\"\"Return (p0, unit direction) of the picked edge, flattened to XY.\"\"\"\n    el = doc.GetElement(edge_ref)\n    geo = el.GetGeometryObjectFromReference(edge_ref)\n    crv = geo.AsCurve() if isinstance(geo, Edge) else geo\n    if not isinstance(crv, Curve):\n        raise Exception(\"Picked object is not an edge.\")\n    p0 = flat(crv.GetEndPoint(0))\n    p1 = flat(crv.GetEndPoint(1))\n    if p0.DistanceTo(p1) < 1e-6:\n        raise Exception(\"Picked edge is vertical / zero length in plan.\")\n    if not isinstance(crv, Line):\n        log.append(\"Warning: slab edge is curved - using its chord.\")\n    return p0, p1.Subtract(p0).Normalize()\n\n\ndef fixture_point(fi):\n    loc = fi.Location\n    if isinstance(loc, LocationPoint):\n        return flat(loc.Point)\n    bb = fi.get_BoundingBox(view) or fi.get_BoundingBox(None)\n    return flat(bb.Min.Add(bb.Max).Multiply(0.5))\n\n\nREF_TYPES = [\n    (\"CenterFrontBack\", \"Y\"), (\"CenterLeftRight\", \"X\"),\n    (\"Front\", \"Y\"), (\"Back\", \"Y\"), (\"Left\", \"X\"), (\"Right\", \"X\"),\n    (\"StrongReference\", None), (\"WeakReference\", None),\n]\n\n\ndef ref_key(r):\n    try:\n        return r.ConvertToStableRepresentation(doc)\n    except Exception:\n        return str(r)\n\n\ndef ref_name(fi, r):\n    try:\n        return fi.GetReferenceName(r) or \"\"\n    except Exception:\n        return \"\"\n\n\ndef candidate_refs(fi, edge_normal):\n    \"\"\"The family's own reference planes that could be parallel to the edge.\n    These are clean references (no picked point) so they stay valid.\"\"\"\n    tf = fi.GetTransform()\n    axes = {\"X\": flat(tf.BasisX).Normalize(), \"Y\": flat(tf.BasisY).Normalize()}\n    out, keys = [], set()\n\n    def add(r):\n        k = ref_key(r)\n        if k not in keys:\n            keys.add(k)\n            out.append(r)\n\n    if REF_PLANE_NAME:\n        try:\n            r = fi.GetReferenceByName(REF_PLANE_NAME)\n            if r is not None:\n                add(r)\n        except Exception:\n            pass\n    for tname, axis in REF_TYPES:\n        rtype = getattr(FamilyInstanceReferenceType, tname, None)\n        if rtype is None:\n            continue\n        if axis and abs(axes[axis].DotProduct(edge_normal)) < 0.999:\n            continue  # plane is not parallel to the slab edge\n        for r in fi.GetReferences(rtype):\n            add(r)\n    return out\n\n\ndef matches_pick(fi, cand, pick):\n    \"\"\"Is this family reference the plane that was Tab-highlighted?\"\"\"\n    ck, pk = ref_key(cand), ref_key(pick)\n    if ck == pk or pk.startswith(ck + \":\") or ck.startswith(pk + \":\"):\n        return True\n    cn, pn = ref_name(fi, cand), ref_name(fi, pick)\n    return bool(cn) and cn == pn\n\n\n# ------------------------------------------- failure-safe transactions\nERRORS = []\n\n\nclass FailCatcher(IFailuresPreprocessor):\n    \"\"\"Swallows warnings; on errors rolls back silently (no Revit dialog).\"\"\"\n    __namespace__ = NS\n\n    def PreprocessFailures(self, fa):\n        bad = False\n        for f in fa.GetFailureMessages():\n            if f.GetSeverity() == FailureSeverity.Warning:\n                fa.DeleteWarning(f)\n            else:\n                bad = True\n                try:\n                    ERRORS.append(f.GetDescriptionText())\n                except Exception:\n                    ERRORS.append(\"Revit error\")\n        if bad:\n            return FailureProcessingResult.ProceedWithRollBack\n        return FailureProcessingResult.Continue\n\n\ndef safe_dim(edge_ref, frefs, line, dim_type, name):\n    \"\"\"Create a dimension in its own transaction. Returns (dim, value) or\n    (None, None) if Revit rejects it - without showing an error dialog.\"\"\"\n    del ERRORS[:]\n    t = Transaction(doc, name)\n    fho = t.GetFailureHandlingOptions()\n    fho.SetFailuresPreprocessor(FailCatcher())\n    fho.SetClearAfterRollback(True)\n    t.SetFailureHandlingOptions(fho)\n    t.Start()\n    try:\n        ra = ReferenceArray()\n        ra.Append(edge_ref)\n        for r in frefs:\n            ra.Append(r)\n        dim = doc.Create.NewDimension(view, line, ra, dim_type)\n        doc.Regenerate()\n        val = dim.Value if dim is not None else None\n        if dim is None:\n            t.RollBack()\n            return None, None\n        if t.Commit() != TransactionStatus.Committed or ERRORS:\n            return None, None\n        if val is None:  # multi-segment: report total\n            try:\n                val = max([sg.Value for sg in dim.Segments])\n            except Exception:\n                val = 0.0\n        return dim, val\n    except Exception as ex:\n        ERRORS.append(str(ex))\n        if t.HasStarted() and not t.HasEnded():\n            t.RollBack()\n        return None, None\n\n\ndef keynote_of(fi):\n    for e in (fi, doc.GetElement(fi.GetTypeId())):\n        if e is None:\n            continue\n        p = e.get_Parameter(BuiltInParameter.KEYNOTE_PARAM)\n        if p is not None and p.HasValue:\n            s = p.AsString()\n            if s:\n                return s\n    return \"\"\n\n\n# ---------------------------------------------------------------- main\nOUT = None\nPROMPT = (\"Hover a fixture, press TAB to highlight the reference plane, click. \"\n          \"Repeat for each fixture, then click Finish (green tick)\")\nif view.ViewType not in (ViewType.FloorPlan, ViewType.CeilingPlan,\n                         ViewType.EngineeringPlan, ViewType.AreaPlan):\n    OUT = \"Open a plan view (e.g. 14 - SLAB PLAN) before running.\"\nelse:\n    try:\n        edge_ref = uidoc.Selection.PickObject(\n            ObjectType.Edge, \"Pick the SLAB EDGE to dimension from\")\n        try:\n            picks = uidoc.Selection.PickObjects(\n                ObjectType.PointOnElement, FixtureRefFilter(), PROMPT)\n        except Exception as ex:\n            if is_cancel(ex):\n                raise\n            picks = uidoc.Selection.PickObjects(ObjectType.PointOnElement, PROMPT)\n\n        p0, d = edge_line(edge_ref)\n        n = XYZ(-d.Y, d.X, 0)  # slab edge normal in plan\n        z = 0.0\n        try:\n            z = view.GenLevel.Elevation\n        except Exception:\n            pass\n\n        # Dynamo's own transaction is closed; we manage ours so a bad\n        # reference is rolled back quietly instead of raising a dialog.\n        TransactionManager.Instance.ForceCloseTransaction()\n\n        t = Transaction(doc, \"Dimension style\")\n        t.Start()\n        dim_type = get_or_create_dim_type()\n        t.Commit()\n\n        # ---- test each pick (all test dimensions are thrown away)\n        items = []   # [signed distance, reference, keynote, label]\n        first_foot = None\n        edge_ok = False\n        tg = TransactionGroup(doc, \"Test references\")\n        tg.Start()\n        for pick in picks:\n            fi = doc.GetElement(pick)\n            if not (isinstance(fi, FamilyInstance) and is_plumbing(fi)):\n                continue\n            name = \"%s [%s]\" % (fi.Name, fi.Id.ToString())\n            try:\n                C = flat(pick.GlobalPoint)\n            except Exception:\n                C = fixture_point(fi)\n            Q = p0.Add(d.Multiply(C.Subtract(p0).DotProduct(d)))  # foot on edge\n            signed = C.Subtract(p0).DotProduct(n)\n            if abs(signed) < 1e-4:\n                log.append(\"Skipped %s: picked point is on the slab edge\" % name)\n                continue\n            if first_foot is None:\n                first_foot = Q\n            test_line = Line.CreateBound(flat(Q, z), flat(C, z))\n\n            tested = []  # (is Tab-picked plane, |diff to click|, ref, value)\n            for r in candidate_refs(fi, n):\n                _, v = safe_dim(edge_ref, [r], test_line, dim_type, \"test\")\n                if v is None:\n                    continue\n                edge_ok = True\n                tested.append((not matches_pick(fi, r, pick),\n                               abs(v - abs(signed)), r, v))\n            if not tested:\n                log.append(\"FAILED %s: no valid reference plane parallel to the \"\n                           \"slab edge (set the family's planes to Is Reference: \"\n                           \"Center (Front/Back) / Center (Left/Right))\" % name)\n                continue\n            tested.sort(key=lambda x: (x[0], x[1]))  # Tab-picked first, else nearest\n            _, _, chosen, val = tested[0]\n\n            sd = val if signed > 0 else -val\n            kn = keynote_of(fi)\n            if not kn:\n                log.append(\"Note: %s has no keynote\" % name)\n            dup = None\n            for it in items:\n                if abs(it[0] - sd) < 0.5 * MM:\n                    dup = it\n                    break\n            if dup is not None:\n                if kn and kn not in dup[2].split(\" / \"):\n                    dup[2] = (dup[2] + \" / \" + kn) if dup[2] else kn\n                log.append(\"Note: %s is at the same distance as %s - keynotes \"\n                           \"combined\" % (name, dup[3]))\n                continue\n            items.append([sd, chosen, kn, name])\n        tg.RollBack()\n\n        if not items:\n            if picks and not edge_ok:\n                log.append(\"The slab edge could not be dimensioned to. Pick the \"\n                           \"top edge of a floor in this model (not a linked one).\")\n            OUT = log + [\"Nothing to dimension.\"]\n        else:\n            # ---- one baseline dimension, ordered outward from the edge\n            items.sort(key=lambda it: abs(it[0]))\n            lo = min([0.0] + [it[0] for it in items])\n            hi = max([0.0] + [it[0] for it in items])\n            a = first_foot.Add(n.Multiply(lo))\n            b = first_foot.Add(n.Multiply(hi))\n            dim_line = Line.CreateBound(flat(a, z), flat(b, z))\n\n            dim, _ = safe_dim(edge_ref, [it[1] for it in items], dim_line,\n                              dim_type, \"Plumbing fixture dimensions\")\n            if dim is None and len(items) > 1:\n                # Find which reference Revit rejects when combined: add them\n                # one at a time and keep only those that work together.\n                first_err = \"; \".join(ERRORS)\n                good = []\n                tg = TransactionGroup(doc, \"Test combined\")\n                tg.Start()\n                for it in items:\n                    trial = [g[1] for g in good] + [it[1]]\n                    d2, _ = safe_dim(edge_ref, trial, dim_line, dim_type, \"test\")\n                    if d2 is not None:\n                        good.append(it)\n                    else:\n                        log.append(\"Left out %s: Revit rejected its reference \"\n                                   \"(%s)\" % (it[3], first_err or \"invalid\"))\n                tg.RollBack()\n                items = good\n                if items:\n                    dim, _ = safe_dim(edge_ref, [it[1] for it in items],\n                                      dim_line, dim_type,\n                                      \"Plumbing fixture dimensions\")\n            if dim is None:\n                OUT = log + [\"FAILED to create the dimension: %s\"\n                             % \"; \".join(ERRORS or [\"unknown error\"])]\n            else:\n                t = Transaction(doc, \"Dimension keynotes\")\n                t.Start()\n                if dim.NumberOfSegments == 0:\n                    if items[0][2]:\n                        dim.Below = items[0][2]\n                else:\n                    segs = sorted(list(dim.Segments),\n                                  key=lambda sg: sg.Value if sg.Value else 0.0)\n                    rest = list(items)\n                    for sg in segs:\n                        if not rest:\n                            break\n                        sv = sg.Value or 0.0\n                        match = min(rest, key=lambda it: abs(abs(it[0]) - sv))\n                        if abs(abs(match[0]) - sv) > 1 * MM:\n                            match = rest[0]  # continuous style: use order\n                        rest.remove(match)\n                        if match[2]:\n                            try:\n                                sg.Below = match[2]\n                            except Exception:\n                                pass\n                set_param(dim, \"DIM_LEADER\", \"Leader\", 1)\n                set_param(dim, None, \"Baseline Offset\", BASELINE_OFFSET_MM * MM)\n                t.Commit()\n\n                for it in items:\n                    log.append(\"%s = %.0f mm  keynote '%s'\"\n                               % (it[3], abs(it[0]) * 304.8, it[2]))\n                log.insert(0, \"1 dimension with %d strings created\" % len(items))\n                OUT = log\n\n    except Exception as ex:\n        OUT = \"Cancelled by user.\" if is_cancel(ex) else \"Error: %s\" % ex\n",
       "Engine": "CPython3",
       "VariableInputPorts": true,
       "Inputs": [
         {
-          "Id": "ae331ced7b454ed1a31a7f8254e37e23",
+          "Id": "1fa2d98ee04b4c9891272a8d545f534f",
           "Name": "IN[0]",
           "Description": "Input #0",
           "UsingDefaultValue": false,
@@ -164,7 +164,7 @@
           "KeepListStructure": false
         },
         {
-          "Id": "590809dc0888493ba103156175370ebc",
+          "Id": "ea1e54045df74732833e17003881f61e",
           "Name": "IN[1]",
           "Description": "Input #1",
           "UsingDefaultValue": false,
@@ -173,7 +173,7 @@
           "KeepListStructure": false
         },
         {
-          "Id": "213d050a26a6422c86776474a156ce79",
+          "Id": "d485a4b3a33f43618ac3b61ad654d925",
           "Name": "IN[2]",
           "Description": "Input #2",
           "UsingDefaultValue": false,
@@ -182,7 +182,7 @@
           "KeepListStructure": false
         },
         {
-          "Id": "0ee7b0d99c244b5c9a4576aedd53b7af",
+          "Id": "a32706bee7b54b7cbe373d8e054e555a",
           "Name": "IN[3]",
           "Description": "Input #3",
           "UsingDefaultValue": false,
@@ -191,7 +191,7 @@
           "KeepListStructure": false
         },
         {
-          "Id": "3d28a7152af04b8d8be614ac7a4902ed",
+          "Id": "a7962e51c7f34259be8ec70ee4554edc",
           "Name": "IN[4]",
           "Description": "Input #4",
           "UsingDefaultValue": false,
@@ -202,7 +202,7 @@
       ],
       "Outputs": [
         {
-          "Id": "25afe667dca44c93b825b9bb331fa0cc",
+          "Id": "df5fe25026bf46e2beea136476ee5388",
           "Name": "OUT",
           "Description": "Result of the python script",
           "UsingDefaultValue": false,
@@ -212,7 +212,7 @@
         }
       ],
       "Description": "Dimension plumbing fixtures from slab edge",
-      "Id": "d9cc637bcd6f4b3da5f93de0454384d7",
+      "Id": "478e520f661746faa35484c827ca6fa3",
       "Replication": "Disabled"
     },
     {
@@ -220,7 +220,7 @@
       "NodeType": "ExtensionNode",
       "Inputs": [
         {
-          "Id": "f33b3aabfd17471490c5d69247955c26",
+          "Id": "aad93a37e9694227a3c9e23ec8dfd23a",
           "Name": "",
           "Description": "Node to show output from",
           "UsingDefaultValue": false,
@@ -231,7 +231,7 @@
       ],
       "Outputs": [
         {
-          "Id": "09b865a621cb44ee8715f1e300030351",
+          "Id": "6501c488c7974051a3402fce5d54c823",
           "Name": "",
           "Description": "Node output",
           "UsingDefaultValue": false,
@@ -241,45 +241,45 @@
         }
       ],
       "Description": "Visualize the output",
-      "Id": "c1dd0954c8584b548eeb0f8b0f40569f",
+      "Id": "bc25a57ffbcf40c28480981dc3cc66dc",
       "Replication": "Disabled"
     }
   ],
   "Connectors": [
     {
-      "Start": "fead4e44e7a34662a8970b56da3a881c",
-      "End": "ae331ced7b454ed1a31a7f8254e37e23",
-      "Id": "67d18cbd361f4062820bd126fd886f64",
+      "Start": "e11552aa8d6b439fb00566c6d56c19d3",
+      "End": "1fa2d98ee04b4c9891272a8d545f534f",
+      "Id": "4426d3245cc04431b3c9757abad3dfde",
       "IsHidden": "False"
     },
     {
-      "Start": "e80550d5b7fc434f84b584c44ede3b89",
-      "End": "590809dc0888493ba103156175370ebc",
-      "Id": "7fe8639521f44330a1dc5908d27a07c6",
+      "Start": "731a40f2697d4f9da583b28f92c5297b",
+      "End": "ea1e54045df74732833e17003881f61e",
+      "Id": "6ac5fa5c3c6e4aab995641d20de6477b",
       "IsHidden": "False"
     },
     {
-      "Start": "cf90ea7689eb48029cebcba61f163e3f",
-      "End": "213d050a26a6422c86776474a156ce79",
-      "Id": "1246f8aad29143db82fe5b12f9b2313a",
+      "Start": "748614e06669466696da5bc05003d3f4",
+      "End": "d485a4b3a33f43618ac3b61ad654d925",
+      "Id": "7ca303333ca54268b0d8669d328efd1b",
       "IsHidden": "False"
     },
     {
-      "Start": "16ec61a0bd334188b311c690d0522396",
-      "End": "0ee7b0d99c244b5c9a4576aedd53b7af",
-      "Id": "3bc6e292c53f462fa12a8f08b84c102e",
+      "Start": "86d11a86184642d49dd0c68ef849fca0",
+      "End": "a32706bee7b54b7cbe373d8e054e555a",
+      "Id": "7153e59276424f9b87929fa49fb226f9",
       "IsHidden": "False"
     },
     {
-      "Start": "4a81cfde5e6a49f5ba6cdcb10d22e77d",
-      "End": "3d28a7152af04b8d8be614ac7a4902ed",
-      "Id": "775fbf640dbb439b9f190ad312f48d2a",
+      "Start": "92e62b75908e458a87470fc715c8d62b",
+      "End": "a7962e51c7f34259be8ec70ee4554edc",
+      "Id": "7528159ea6e94def82e186b8f78aa8cf",
       "IsHidden": "False"
     },
     {
-      "Start": "25afe667dca44c93b825b9bb331fa0cc",
-      "End": "f33b3aabfd17471490c5d69247955c26",
-      "Id": "9a01f380c0674b5e827cc2b181c2a2ac",
+      "Start": "df5fe25026bf46e2beea136476ee5388",
+      "End": "aad93a37e9694227a3c9e23ec8dfd23a",
+      "Id": "c4e56f795ebe48d383671d07c862501c",
       "IsHidden": "False"
     }
   ],
@@ -309,7 +309,7 @@
     },
     "NodeViews": [
       {
-        "Id": "efaf5499dbd2439c95d7269604542022",
+        "Id": "a325eb024af34d51912a054b0c475cde",
         "Name": "Run (toggle to re-run)",
         "IsSetAsInput": true,
         "IsSetAsOutput": false,
@@ -319,7 +319,7 @@
         "Y": 0
       },
       {
-        "Id": "b6cba82b50ff482495b2dfe570f02109",
+        "Id": "3145150b7c024814b2075d6841e0edfb",
         "Name": "Dimension Style Name",
         "IsSetAsInput": true,
         "IsSetAsOutput": false,
@@ -329,7 +329,7 @@
         "Y": 150
       },
       {
-        "Id": "d3175006d3784bcaa6939e005a4f6738",
+        "Id": "9e8ab2762b6b4f0f932f35edd7c1302c",
         "Name": "Text Size (mm)",
         "IsSetAsInput": true,
         "IsSetAsOutput": false,
@@ -339,7 +339,7 @@
         "Y": 300
       },
       {
-        "Id": "215c29743ec548649569af9815273af4",
+        "Id": "cfab0732e5b0457b93b1ecffde24abdf",
         "Name": "Baseline Offset (mm)",
         "IsSetAsInput": true,
         "IsSetAsOutput": false,
@@ -349,7 +349,7 @@
         "Y": 450
       },
       {
-        "Id": "5bb56f46923643e1b043245b32ef63d4",
+        "Id": "76789d11d59b49f482c19a4265eb7026",
         "Name": "Fixture Ref Plane Name (optional)",
         "IsSetAsInput": true,
         "IsSetAsOutput": false,
@@ -359,7 +359,7 @@
         "Y": 600
       },
       {
-        "Id": "d9cc637bcd6f4b3da5f93de0454384d7",
+        "Id": "478e520f661746faa35484c827ca6fa3",
         "Name": "Dimension Plumbing Fixtures from Slab Edge",
         "IsSetAsInput": false,
         "IsSetAsOutput": false,
@@ -369,7 +369,7 @@
         "Y": 250
       },
       {
-        "Id": "c1dd0954c8584b548eeb0f8b0f40569f",
+        "Id": "bc25a57ffbcf40c28480981dc3cc66dc",
         "Name": "Report",
         "IsSetAsInput": false,
         "IsSetAsOutput": false,

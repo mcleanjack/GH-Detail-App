@@ -23,6 +23,8 @@
 - Writes each fixture's **Keynote** (instance keynote first, otherwise type keynote) to the
   **Below** text of that fixture's string.
 - Turns **Leader** on and sets **Baseline Offset** to 7 mm.
+- Tests every reference in a hidden transaction first. A reference Revit rejects is left
+  out and listed in the report, so no "references are invalid" error dialog appears.
 - Shows a report in the Watch node: what was dimensioned, what was skipped, and why.
 
 ## Inputs

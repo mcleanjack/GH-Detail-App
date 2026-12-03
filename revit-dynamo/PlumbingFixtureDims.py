@@ -34,7 +34,9 @@ from Autodesk.Revit.DB import (
     BuiltInCategory, BuiltInParameter, DimensionType, DimensionStyleType,
     FamilyInstance, FamilyInstanceReferenceType, FilteredElementCollector,
     ElementType, LocationPoint, Line, ReferenceArray, StorageType,
-    SubTransaction, ViewType, XYZ, Edge, Curve, ElementId
+    ViewType, XYZ, Edge, Curve, ElementId, Transaction, TransactionGroup,
+    TransactionStatus, IFailuresPreprocessor, FailureSeverity,
+    FailureProcessingResult
 )
 from Autodesk.Revit.UI.Selection import ObjectType, ISelectionFilter
 from RevitServices.Persistence import DocumentManager
@@ -285,17 +287,16 @@ def ref_key(r):
         return str(r)
 
 
-def is_family_ref_plane(fi, r):
-    """True if r is one of the family's reference planes / lines."""
+def ref_name(fi, r):
     try:
-        t = fi.GetReferenceType(r)
-        return str(t) != "NotAReference"
+        return fi.GetReferenceName(r) or ""
     except Exception:
-        return False
+        return ""
 
 
 def candidate_refs(fi, edge_normal):
-    """All family reference planes that could be parallel to the edge."""
+    """The family's own reference planes that could be parallel to the edge.
+    These are clean references (no picked point) so they stay valid."""
     tf = fi.GetTransform()
     axes = {"X": flat(tf.BasisX).Normalize(), "Y": flat(tf.BasisY).Normalize()}
     out, keys = [], set()
@@ -324,27 +325,72 @@ def candidate_refs(fi, edge_normal):
     return out
 
 
-def try_dim(edge_ref, fref, dim_line, dim_type, keep):
-    """Create a dimension; keep it or roll back. Returns (dim, value)."""
-    ra = ReferenceArray()
-    ra.Append(edge_ref)
-    ra.Append(fref)
-    st = SubTransaction(doc)
-    st.Start()
+def matches_pick(fi, cand, pick):
+    """Is this family reference the plane that was Tab-highlighted?"""
+    ck, pk = ref_key(cand), ref_key(pick)
+    if ck == pk or pk.startswith(ck + ":") or ck.startswith(pk + ":"):
+        return True
+    cn, pn = ref_name(fi, cand), ref_name(fi, pick)
+    return bool(cn) and cn == pn
+
+
+# ------------------------------------------- failure-safe transactions
+ERRORS = []
+
+
+class FailCatcher(IFailuresPreprocessor):
+    """Swallows warnings; on errors rolls back silently (no Revit dialog)."""
+    __namespace__ = NS
+
+    def PreprocessFailures(self, fa):
+        bad = False
+        for f in fa.GetFailureMessages():
+            if f.GetSeverity() == FailureSeverity.Warning:
+                fa.DeleteWarning(f)
+            else:
+                bad = True
+                try:
+                    ERRORS.append(f.GetDescriptionText())
+                except Exception:
+                    ERRORS.append("Revit error")
+        if bad:
+            return FailureProcessingResult.ProceedWithRollBack
+        return FailureProcessingResult.Continue
+
+
+def safe_dim(edge_ref, frefs, line, dim_type, name):
+    """Create a dimension in its own transaction. Returns (dim, value) or
+    (None, None) if Revit rejects it - without showing an error dialog."""
+    del ERRORS[:]
+    t = Transaction(doc, name)
+    fho = t.GetFailureHandlingOptions()
+    fho.SetFailuresPreprocessor(FailCatcher())
+    fho.SetClearAfterRollback(True)
+    t.SetFailureHandlingOptions(fho)
+    t.Start()
     try:
-        dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)
+        ra = ReferenceArray()
+        ra.Append(edge_ref)
+        for r in frefs:
+            ra.Append(r)
+        dim = doc.Create.NewDimension(view, line, ra, dim_type)
         doc.Regenerate()
         val = dim.Value if dim is not None else None
-        if val is None:
-            st.RollBack()
+        if dim is None:
+            t.RollBack()
             return None, None
-        if keep:
-            st.Commit()
-            return dim, val
-        st.RollBack()
-        return None, val
-    except Exception:
-        st.RollBack()
+        if t.Commit() != TransactionStatus.Committed or ERRORS:
+            return None, None
+        if val is None:  # multi-segment: report total
+            try:
+                val = max([sg.Value for sg in dim.Segments])
+            except Exception:
+                val = 0.0
+        return dim, val
+    except Exception as ex:
+        ERRORS.append(str(ex))
+        if t.HasStarted() and not t.HasEnded():
+            t.RollBack()
         return None, None
 
 
@@ -377,7 +423,6 @@ else:
         except Exception as ex:
             if is_cancel(ex):
                 raise
-            # selection filter unsupported by this Python engine - pick freely
             picks = uidoc.Selection.PickObjects(ObjectType.PointOnElement, PROMPT)
 
         p0, d = edge_line(edge_ref)
@@ -388,18 +433,26 @@ else:
         except Exception:
             pass
 
-        TransactionManager.Instance.EnsureInTransaction(doc)
-        dim_type = get_or_create_dim_type()
-        items = []   # (signed distance, reference, keynote, label)
-        first_foot = None
+        # Dynamo's own transaction is closed; we manage ours so a bad
+        # reference is rolled back quietly instead of raising a dialog.
+        TransactionManager.Instance.ForceCloseTransaction()
 
+        t = Transaction(doc, "Dimension style")
+        t.Start()
+        dim_type = get_or_create_dim_type()
+        t.Commit()
+
+        # ---- test each pick (all test dimensions are thrown away)
+        items = []   # [signed distance, reference, keynote, label]
+        first_foot = None
+        edge_ok = False
+        tg = TransactionGroup(doc, "Test references")
+        tg.Start()
         for pick in picks:
             fi = doc.GetElement(pick)
             if not (isinstance(fi, FamilyInstance) and is_plumbing(fi)):
                 continue
             name = "%s [%s]" % (fi.Name, fi.Id.ToString())
-
-            # Where the user clicked (falls back to the fixture origin)
             try:
                 C = flat(pick.GlobalPoint)
             except Exception:
@@ -413,38 +466,26 @@ else:
                 first_foot = Q
             test_line = Line.CreateBound(flat(Q, z), flat(C, z))
 
-            # 1. The reference plane highlighted with TAB, if Revit gave us one
-            chosen, val = None, None
-            if is_family_ref_plane(fi, pick):
-                _, v = try_dim(edge_ref, pick, test_line, dim_type, False)
-                if v is not None:
-                    chosen, val = pick, v
-            # 2. Otherwise the family reference plane parallel to the slab
-            #    edge that is closest to where you clicked
-            if chosen is None:
-                best = None
-                for r in candidate_refs(fi, n):
-                    _, v = try_dim(edge_ref, r, test_line, dim_type, False)
-                    if v is None:
-                        continue
-                    diff = abs(v - abs(signed))
-                    if best is None or diff < best[0]:
-                        best = (diff, r, v)
-                if best is not None:
-                    chosen, val = best[1], best[2]
-
-            if chosen is None:
-                log.append("FAILED %s: no reference plane parallel to the "
+            tested = []  # (is Tab-picked plane, |diff to click|, ref, value)
+            for r in candidate_refs(fi, n):
+                _, v = safe_dim(edge_ref, [r], test_line, dim_type, "test")
+                if v is None:
+                    continue
+                edge_ok = True
+                tested.append((not matches_pick(fi, r, pick),
+                               abs(v - abs(signed)), r, v))
+            if not tested:
+                log.append("FAILED %s: no valid reference plane parallel to the "
                            "slab edge (set the family's planes to Is Reference: "
                            "Center (Front/Back) / Center (Left/Right))" % name)
                 continue
+            tested.sort(key=lambda x: (x[0], x[1]))  # Tab-picked first, else nearest
+            _, _, chosen, val = tested[0]
 
             sd = val if signed > 0 else -val
             kn = keynote_of(fi)
             if not kn:
                 log.append("Note: %s has no keynote" % name)
-
-            # Same distance as an earlier pick -> share that string
             dup = None
             for it in items:
                 if abs(it[0] - sd) < 0.5 * MM:
@@ -457,12 +498,15 @@ else:
                            "combined" % (name, dup[3]))
                 continue
             items.append([sd, chosen, kn, name])
+        tg.RollBack()
 
         if not items:
-            TransactionManager.Instance.TransactionTaskDone()
+            if picks and not edge_ok:
+                log.append("The slab edge could not be dimensioned to. Pick the "
+                           "top edge of a floor in this model (not a linked one).")
             OUT = log + ["Nothing to dimension."]
         else:
-            # One dimension, references ordered outward from the slab edge
+            # ---- one baseline dimension, ordered outward from the edge
             items.sort(key=lambda it: abs(it[0]))
             lo = min([0.0] + [it[0] for it in items])
             hi = max([0.0] + [it[0] for it in items])
@@ -470,48 +514,64 @@ else:
             b = first_foot.Add(n.Multiply(hi))
             dim_line = Line.CreateBound(flat(a, z), flat(b, z))
 
-            ra = ReferenceArray()
-            ra.Append(edge_ref)
-            for it in items:
-                ra.Append(it[1])
-            dim = doc.Create.NewDimension(view, dim_line, ra, dim_type)
-            doc.Regenerate()
-
-            # Keynote under each string
-            if dim.NumberOfSegments == 0:
-                if items[0][2]:
-                    dim.Below = items[0][2]
+            dim, _ = safe_dim(edge_ref, [it[1] for it in items], dim_line,
+                              dim_type, "Plumbing fixture dimensions")
+            if dim is None and len(items) > 1:
+                # Find which reference Revit rejects when combined: add them
+                # one at a time and keep only those that work together.
+                first_err = "; ".join(ERRORS)
+                good = []
+                tg = TransactionGroup(doc, "Test combined")
+                tg.Start()
+                for it in items:
+                    trial = [g[1] for g in good] + [it[1]]
+                    d2, _ = safe_dim(edge_ref, trial, dim_line, dim_type, "test")
+                    if d2 is not None:
+                        good.append(it)
+                    else:
+                        log.append("Left out %s: Revit rejected its reference "
+                                   "(%s)" % (it[3], first_err or "invalid"))
+                tg.RollBack()
+                items = good
+                if items:
+                    dim, _ = safe_dim(edge_ref, [it[1] for it in items],
+                                      dim_line, dim_type,
+                                      "Plumbing fixture dimensions")
+            if dim is None:
+                OUT = log + ["FAILED to create the dimension: %s"
+                             % "; ".join(ERRORS or ["unknown error"])]
             else:
-                segs = sorted(list(dim.Segments),
-                              key=lambda sg: sg.Value if sg.Value else 0.0)
-                rest = list(items)
-                for sg in segs:
-                    # baseline: segment value = distance from slab edge
-                    if not rest:
-                        break
-                    match = min(rest, key=lambda it: abs(abs(it[0]) - (sg.Value or 0)))
-                    if abs(abs(match[0]) - (sg.Value or 0)) > 1 * MM:
-                        match = rest[0]  # continuous style: fall back to order
-                    rest.remove(match)
-                    if match[2]:
-                        try:
-                            sg.Below = match[2]
-                        except Exception:
-                            pass
+                t = Transaction(doc, "Dimension keynotes")
+                t.Start()
+                if dim.NumberOfSegments == 0:
+                    if items[0][2]:
+                        dim.Below = items[0][2]
+                else:
+                    segs = sorted(list(dim.Segments),
+                                  key=lambda sg: sg.Value if sg.Value else 0.0)
+                    rest = list(items)
+                    for sg in segs:
+                        if not rest:
+                            break
+                        sv = sg.Value or 0.0
+                        match = min(rest, key=lambda it: abs(abs(it[0]) - sv))
+                        if abs(abs(match[0]) - sv) > 1 * MM:
+                            match = rest[0]  # continuous style: use order
+                        rest.remove(match)
+                        if match[2]:
+                            try:
+                                sg.Below = match[2]
+                            except Exception:
+                                pass
+                set_param(dim, "DIM_LEADER", "Leader", 1)
+                set_param(dim, None, "Baseline Offset", BASELINE_OFFSET_MM * MM)
+                t.Commit()
 
-            set_param(dim, "DIM_LEADER", "Leader", 1)
-            set_param(dim, None, "Baseline Offset", BASELINE_OFFSET_MM * MM)
-
-            TransactionManager.Instance.TransactionTaskDone()
-            for it in items:
-                log.append("%s = %.0f mm  keynote '%s'"
-                           % (it[3], abs(it[0]) * 304.8, it[2]))
-            log.insert(0, "1 dimension with %d strings created" % len(items))
-            OUT = log
+                for it in items:
+                    log.append("%s = %.0f mm  keynote '%s'"
+                               % (it[3], abs(it[0]) * 304.8, it[2]))
+                log.insert(0, "1 dimension with %d strings created" % len(items))
+                OUT = log
 
     except Exception as ex:
-        try:
-            TransactionManager.Instance.ForceCloseTransaction()
-        except Exception:
-            pass
         OUT = "Cancelled by user." if is_cancel(ex) else "Error: %s" % ex
