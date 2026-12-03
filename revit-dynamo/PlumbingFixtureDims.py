@@ -120,11 +120,60 @@ def find_tick(name_parts):
 
 
 # ---------------------------------------------------- dimension style
+def string_type_param(dim_type):
+    """Find the 'Dimension String Type' parameter on a dimension style."""
+    for bip_name in ("LINEAR_DIM_TYPE", "DIM_STYLE_DIM_STRING_TYPE",
+                     "DIM_STRING_TYPE"):
+        bip = getattr(BuiltInParameter, bip_name, None)
+        if bip is not None:
+            p = dim_type.get_Parameter(bip)
+            if p is not None:
+                return p
+    p = dim_type.LookupParameter("Dimension String Type")
+    if p is not None:
+        return p
+    for p in dim_type.Parameters:  # any parameter whose name mentions it
+        try:
+            if "string type" in p.Definition.Name.lower():
+                return p
+        except Exception:
+            pass
+    return None
+
+
 def make_baseline(dim_type):
-    """Set 'Dimension String Type' = Baseline (Continuous 0, Baseline 1, Ordinate 2)."""
-    if not set_param(dim_type, "LINEAR_DIM_TYPE", "Dimension String Type", 1):
-        log.append("Warning: could not set the style to Baseline (needs Revit "
-                   "2021+). Set 'Dimension String Type' = Baseline in Edit Type.")
+    """Set 'Dimension String Type' to Baseline and check it took."""
+    p = string_type_param(dim_type)
+    if p is None or p.IsReadOnly:
+        log.append("Warning: 'Dimension String Type' not found or read-only - "
+                   "set it to Baseline in Edit Type.")
+        return False
+
+    def reads_baseline():
+        try:
+            return (p.AsValueString() or "").strip().lower() == "baseline"
+        except Exception:
+            return False
+
+    if reads_baseline():
+        return True
+    original = p.AsInteger()
+    for v in (1, 0, 2, 3):  # try each value until it reads "Baseline"
+        try:
+            p.Set(v)
+            doc.Regenerate()
+            if reads_baseline():
+                log.append("Set '%s' Dimension String Type = Baseline" % STYLE_NAME)
+                return True
+        except Exception:
+            pass
+    try:
+        p.Set(original)
+    except Exception:
+        pass
+    log.append("Warning: could not set Dimension String Type to Baseline "
+               "(currently '%s'). Set it in Edit Type." % p.AsValueString())
+    return False
 
 
 def get_or_create_dim_type():
